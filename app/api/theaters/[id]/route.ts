@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { enforceRateLimit, parseMovieId } from "@/lib/api/requestGuard";
-import { getTheaterSchedule } from "@/lib/crawler";
 import { getMovieDetails, isMovieNowPlayingInKr } from "@/lib/tmdb";
 
 interface RouteContext {
@@ -23,15 +22,24 @@ export async function GET(_req: NextRequest, context: RouteContext) {
 
   try {
     const movie = await getMovieDetails(movieId);
-    const [schedule, nowPlayingInKr] = await Promise.all([
-      getTheaterSchedule([movie.title, movie.original_title]),
-      isMovieNowPlayingInKr(movieId),
-    ]);
-    const merged = {
-      ...schedule,
-      nowPlayingInKr,
-    };
-    return NextResponse.json(merged);
+    const nowPlayingInKr = await isMovieNowPlayingInKr(movieId);
+
+    // Vercel 서버리스에서는 Playwright(Chromium) 번들이 비대하고 실행도 불안정해 비활성화한다.
+    if (process.env.VERCEL === "1") {
+      return NextResponse.json({
+        cgv: false,
+        lotteCinema: false,
+        megaBox: false,
+        checkedAt: new Date().toISOString(),
+        days: [],
+        nowPlayingInKr,
+        theaterCrawlerDisabled: true,
+      });
+    }
+
+    const { getTheaterSchedule } = await import("@/lib/crawler");
+    const schedule = await getTheaterSchedule([movie.title, movie.original_title]);
+    return NextResponse.json({ ...schedule, nowPlayingInKr });
   } catch (error) {
     const message = error instanceof Error ? error.message : "상영관 정보를 불러오지 못했습니다.";
     return NextResponse.json({ error: message }, { status: 500 });

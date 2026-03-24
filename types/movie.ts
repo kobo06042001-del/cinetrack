@@ -180,6 +180,8 @@ export interface TheaterSchedule {
   checkedAt: string;
   days: TheaterDailySchedule[];
   nowPlayingInKr: boolean | null;
+  /** Vercel 등에서 Playwright 크롤러를 끈 경우 true */
+  theaterCrawlerDisabled?: boolean;
 }
 
 export interface WatchlistMovie {

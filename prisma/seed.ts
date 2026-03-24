@@ -1,11 +1,5 @@
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import { PrismaClient } from "@prisma/client";
-
-const defaultSqliteUrl = "file:./prisma/dev.db";
-const configuredUrl = process.env.DATABASE_URL;
-const sqliteUrl = configuredUrl?.startsWith("file:") ? configuredUrl : defaultSqliteUrl;
-const adapter = new PrismaBetterSqlite3({ url: sqliteUrl });
-const prisma = new PrismaClient({ adapter });
+import "dotenv/config";
+import { prisma } from "../lib/prisma";
 
 const filmingLocations: Array<{
   movieId: number;

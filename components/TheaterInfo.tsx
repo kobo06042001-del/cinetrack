@@ -127,6 +127,12 @@ export default function TheaterInfo({ movieId, movie }: TheaterInfoProps) {
             </p>
           ) : null}
 
+          {!loading && schedule?.theaterCrawlerDisabled ? (
+            <p className="border border-[var(--bdr)] bg-[var(--sur2)] px-3 py-2 text-xs text-[var(--t2)]">
+              배포 환경(Vercel)에서는 극장 사이트 실시간 크롤링이 비활성화되어 있습니다. 위 링크에서 직접 확인해 주세요.
+            </p>
+          ) : null}
+
           {normalizedDays.length ? (
             <>
               <div className="grid grid-cols-7 border border-[var(--bdr)]">
