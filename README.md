@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CineTrack
 
-## Getting Started
+TMDB/OMDb 데이터를 기반으로 영화 트렌딩, 검색, 상세, OTT, 리뷰, 시상 경력을 제공하는 Next.js 앱입니다.
 
-First, run the development server:
+## 기술 스택
+
+- Next.js 16 (App Router), React 19, TypeScript
+- Zustand (클라이언트 상태 저장)
+- Prisma (SQLite)
+- ioredis + 메모리 캐시 폴백
+- Playwright (상영관 스케줄 수집)
+
+## 프로젝트 구조
+
+- 루트(`film_guide`)는 npm workspace 런처 역할
+- 실제 앱은 `cinetrack` 디렉터리에서 동작
+
+## 실행 방법
+
+루트 디렉터리 기준:
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+앱은 [http://localhost:3000](http://localhost:3000) 에서 확인할 수 있습니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 주요 스크립트
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+루트 기준:
 
-## Learn More
+- `npm run dev` - 개발 서버 실행
+- `npm run build` - 프로덕션 빌드
+- `npm run start` - 프로덕션 서버 실행
+- `npm run lint` - ESLint 실행
+- `npm run test` - Vitest 실행
 
-To learn more about Next.js, take a look at the following resources:
+`cinetrack` 기준:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `npm run typecheck` - TypeScript 타입 검사
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 환경 변수
 
-## Deploy on Vercel
+`cinetrack/.env.local`:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `TMDB_API_KEY`
+- `OMDB_API_KEY`
+- `DATABASE_URL` (예: `file:./dev.db`)
+- `REDIS_URL` (선택, production에서 권장)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 안정성/운영 포인트
+
+- API 라우트 입력 검증 및 요청 레이트 리밋 적용
+- 캐시 우선 조회 후 외부 API 호출
+- 크롤러 장애 시 서킷 브레이커 방식으로 과도한 재시도 방지
+- 상세 페이지 오류 처리(`not-found`, `error`) 분리
+
+## 테스트
+
+현재는 핵심 입력 검증 유틸 단위 테스트가 포함되어 있습니다.
+
+```bash
+npm run test
+```
+
+## 다음 개선 과제
+
+- Prisma 모델 기반 영속 워치리스트 API 추가
+- API별 E2E 테스트 확장
+- 배포 환경(모니터링, 알림, 롤백) 문서화

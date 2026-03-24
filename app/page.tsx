@@ -1,65 +1,149 @@
-import Image from "next/image";
+import FilterStrip from "@/components/FilterStrip";
+import HomeHeroSection, { type HomeHeroData } from "@/components/HomeHeroSection";
+import MoodFilter from "@/components/MoodFilter";
+import SearchBar from "@/components/SearchBar";
+import TrendMovieTile from "@/components/TrendMovieTile";
+import { getOMDbRatings } from "@/lib/omdb";
+import { getMovieCredits, getMovieDetails, getTrendingMovies, getWatchProviders } from "@/lib/tmdb";
+import type { TMDBMovieSummary } from "@/types/movie";
 
-export default function Home() {
+interface HeroRatings {
+  imdb: string | null;
+  rottenTomatoes: string | null;
+  metacritic: string | null;
+}
+
+interface TrendCreditsMeta {
+  director: string | null;
+  leads: string[];
+}
+
+function hasMeaningfulHeroData(data: HomeHeroData): boolean {
+  const hasRatings =
+    Boolean(data.heroRatings.imdb) ||
+    Boolean(data.heroRatings.rottenTomatoes) ||
+    Boolean(data.heroRatings.metacritic);
+  const heroOtt = data.heroOTT;
+  const hasOtt = heroOtt
+    ? heroOtt.flatrate.length > 0 || heroOtt.rent.length > 0 || heroOtt.buy.length > 0
+    : false;
+
+  return hasRatings || hasOtt;
+}
+
+async function buildHeroData(candidate: TMDBMovieSummary | null): Promise<HomeHeroData> {
+  const emptyRatings: HeroRatings = {
+    imdb: null,
+    rottenTomatoes: null,
+    metacritic: null,
+  };
+
+  if (!candidate) {
+    return {
+      hero: null,
+      heroDetails: null,
+      heroOTT: null,
+      heroRatings: emptyRatings,
+    };
+  }
+
+  const [detailResult, ottResult] = await Promise.allSettled([getMovieDetails(candidate.id), getWatchProviders(candidate.id)]);
+  const heroDetails = detailResult.status === "fulfilled" ? detailResult.value : null;
+  const heroOTT = ottResult.status === "fulfilled" ? ottResult.value : null;
+
+  let heroRatings: HeroRatings = emptyRatings;
+  if (heroDetails?.imdb_id) {
+    const omdbResult = await Promise.allSettled([getOMDbRatings(heroDetails.imdb_id)]);
+    if (omdbResult[0].status === "fulfilled") {
+      const omdb = omdbResult[0].value;
+      heroRatings = {
+        imdb: omdb?.imdb ?? null,
+        rottenTomatoes: omdb?.rottenTomatoes ?? null,
+        metacritic: omdb?.metacritic ?? null,
+      };
+    }
+  }
+
+  return {
+    hero: candidate,
+    heroDetails,
+    heroOTT,
+    heroRatings,
+  };
+}
+
+export default async function Home() {
+
+  let trending: TMDBMovieSummary[] = [];
+  try {
+    trending = await getTrendingMovies();
+  } catch {
+    // API 키가 없거나 외부 API 호출이 실패해도 홈 화면은 기본 UI로 렌더링한다.
+  }
+
+  const topTenTrending = trending.slice(0, 10);
+  const trendCreditsEntries = await Promise.all(
+    topTenTrending.map(async (movie) => {
+      try {
+        const credits = await getMovieCredits(movie.id, "ko-KR");
+        const director =
+          credits.crew.find((member) => member.job === "Director")?.name ??
+          credits.crew.find((member) => member.department === "Directing")?.name ??
+          null;
+        const leads = credits.cast.slice(0, 2).map((member) => member.name);
+        return [movie.id, { director, leads }] as [number, TrendCreditsMeta];
+      } catch {
+        return [movie.id, { director: null, leads: [] }] as [number, TrendCreditsMeta];
+      }
+    }),
+  );
+  const trendCreditsMap = new Map<number, TrendCreditsMeta>(trendCreditsEntries);
+
+  const topData = await buildHeroData(trending[0] ?? null);
+  let smartData = topData;
+
+  if (trending.length > 0) {
+    for (const candidate of trending.slice(0, 6)) {
+      const candidateData = candidate.id === topData.hero?.id ? topData : await buildHeroData(candidate);
+      if (hasMeaningfulHeroData(candidateData)) {
+        smartData = candidateData;
+        break;
+      }
+    }
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="min-h-screen pb-8">
+      <SearchBar />
+      <MoodFilter />
+      <FilterStrip />
+
+      <HomeHeroSection topData={topData} smartData={smartData} />
+
+      <section className="mx-auto mt-0 w-full max-w-[980px] border-x border-[var(--bdr)] bg-[var(--bg)]">
+        <div className="flex items-center justify-between border-b border-[var(--bdr)] px-4 py-3">
+          <h2 className="text-[24px] font-bold text-[var(--t1)]">인기 영화</h2>
+          <span className="text-[10px] tracking-[0.2em] text-[var(--t3)] uppercase">TOP 10</span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+        <div className="grid grid-cols-2 gap-px bg-[var(--bdr)] md:grid-cols-5">
+          {topTenTrending.map((movie, index) => (
+            <TrendMovieTile
+              key={movie.id}
+              movie={movie}
+              index={index}
+              creditsMeta={trendCreditsMap.get(movie.id)}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          ))}
         </div>
-      </main>
-    </div>
+      </section>
+
+      {trending.length === 0 ? (
+        <section className="mx-auto mt-6 w-full max-w-[980px] border border-[var(--bdr)] bg-[var(--sur)] px-5 py-4">
+          <p className="text-[12px] text-[var(--t2)]">
+            트렌딩 데이터를 가져오지 못했습니다. API 키와 네트워크 상태를 확인해주세요.
+          </p>
+        </section>
+      ) : null}
+    </main>
   );
 }

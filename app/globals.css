@@ -1,26 +1,98 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --red: #cc4c3e;
+  --yel: #e1bf54;
+  --blu: #4f82d9;
+  --bg: #0e1624;
+  --sur: #182336;
+  --sur2: #223149;
+  --bdr: #3e5578;
+  --t1: #f8fbff;
+  --t2: #d7e0ef;
+  --t3: #aab7cb;
+  --header-bg: rgba(14, 22, 36, 0.96);
+  --sidebar-bg: rgba(19, 30, 48, 0.9);
+  --focus: #e1bf54;
+  --ok: #53d88f;
+  --ok-bg: rgba(83, 216, 143, 0.14);
+  --info: #7fb2ff;
+  --info-bg: rgba(127, 178, 255, 0.16);
+  --warn-bg: rgba(225, 191, 84, 0.14);
+  --overlay: rgba(7, 12, 20, 0.58);
+  --bg-primary: var(--bg);
+  --bg-surface: var(--sur);
+  --bg-elevated: var(--sur2);
+  --accent: var(--red);
+  --accent-2: var(--yel);
+  --text-primary: var(--t1);
+  --text-secondary: var(--t2);
+  --border: var(--bdr);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-background: var(--bg-primary);
+  --color-foreground: var(--text-primary);
+  --font-sans: var(--font-space-grotesk);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  border-radius: 0;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(79, 130, 217, 0.22), transparent 34%),
+    radial-gradient(circle at 88% 5%, rgba(225, 191, 84, 0.16), transparent 30%),
+    linear-gradient(180deg, #0d1728 0%, #101d31 45%, #0f1c2d 100%);
+  color: var(--t1);
+  font-family: var(--font-space-grotesk), Arial, Helvetica, sans-serif;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+main {
+  color: var(--t1);
+}
+
+a,
+button,
+input {
+  transition: all 0.15s ease;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgba(225, 191, 84, 0.32);
+  color: var(--t1);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--bdr);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--blu);
+}
+
+.font-bebas {
+  font-family: var(--font-bebas-neue), Impact, sans-serif;
 }

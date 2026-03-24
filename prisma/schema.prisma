@@ -1,0 +1,94 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model WatchlistItem {
+  id          Int      @id @default(autoincrement())
+  movieId     Int
+  title       String
+  posterPath  String?
+  releaseDate String?
+  status      String
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  @@unique([movieId])
+  @@index([status, updatedAt])
+}
+
+model TheaterCache {
+  id        Int      @id @default(autoincrement())
+  cacheKey  String   @unique
+  payload   String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([expiresAt])
+}
+
+model FilmingLocation {
+  id           Int              @id @default(autoincrement())
+  movieId      Int
+  movieTitle   String
+  placeName    String
+  address      String
+  lat          Float
+  lng          Float
+  description  String?
+  sceneHint    String?
+  spoilerLevel Int              @default(0)
+  isApproved   Boolean          @default(false)
+  createdAt    DateTime         @default(now())
+  userReviews  LocationReview[]
+
+  @@index([movieId, isApproved])
+  @@unique([movieId, placeName, address])
+}
+
+model LocationReview {
+  id         Int             @id @default(autoincrement())
+  locationId Int
+  location   FilmingLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  content    String
+  rating     Int
+  visitedAt  DateTime?
+  createdAt  DateTime        @default(now())
+
+  @@index([locationId, createdAt])
+}
+
+model QuizAttempt {
+  id         Int      @id @default(autoincrement())
+  userId     String
+  quizDate   String
+  quizType   String
+  movieId    Int
+  attempts   Int
+  hintsUsed  Int      @default(0)
+  score      Int
+  isCorrect  Boolean
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, quizDate])
+  @@index([quizDate, score])
+}
+
+model QuizDailyStat {
+  id               Int      @id @default(autoincrement())
+  quizDate         String   @unique
+  totalAttempts    Int      @default(0)
+  totalSubmissions Int      @default(0)
+  averageAttempts  Float    @default(0)
+  updatedAt        DateTime @updatedAt
+  createdAt        DateTime @default(now())
+}

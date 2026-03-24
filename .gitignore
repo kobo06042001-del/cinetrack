@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+/app/generated/prisma
+
+# 로컬 SQLite DB 및 생성물(저장소에 올리지 않음)
+*.db
+/public/generated-shorts
+/.short-jobs
